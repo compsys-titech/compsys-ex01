@@ -1,0 +1,17 @@
+/build/*
+!/build/.gitkeep
+
+/tools/xpack-riscv-none-elf-gcc-*/
+/tools/*.tar.gz
+/tools/*.zip
+xpack-riscv-none-elf-gcc-*/
+xpack-riscv-none-elf-gcc-*.tar.gz
+xpack-riscv-none-elf-gcc-*.zip
+xpack-windows-build-tools-*/
+xpack-windows-build-tools-*.zip
+xpack-qemu-riscv-*/
+xpack-qemu-riscv-*.tar.gz
+xpack-qemu-riscv-*.zip
+
+.DS_Store
+.gdb_history

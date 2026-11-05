@@ -1,0 +1,305 @@
+# 2026年度「計算機システム（演習）」第1回
+
+東京科学大学，数理・計算科学系の学部2年生向け教材である．CプログラムからRISC-Vアセンブリ・機械語を生成し，式，レジスタ，配列アクセスの対応を観察する．
+
+## 1．使用する環境
+
+- ISA：RV32I，ABI：ILP32
+- ツールチェーン：xPack GNU RISC-V Embedded GCC **15.2.0-1**
+- 例題の実行環境：xPack QEMU RISC-V **9.2.4-1**
+- 対象OS：Windows x64，macOS Intel／Apple Silicon，GNU/Linux x64／arm64
+- Git，GNU Make，テキストエディタ，PDFを作成できる環境
+
+ツールはユーザー領域へ展開する．管理者権限，Docker，仮想マシンへのOS導入，Python，Node.jsは必要としない．GCCで生成したRISC-Vアセンブリと機械語を読み，例題 `calc` はエミュレータのQEMU上で実行し，デバッガのGDBでレジスタ値を観察する．RARSやJavaはこの回では使用しない．
+
+## 2．教材の取得・更新
+
+初めて取得するときは，Gitが使える端末で書込み可能なフォルダーを開き，次を実行する．
+
+```sh
+git clone https://github.com/compsys-titech/compsys-ex01.git
+cd compsys-ex01
+```
+
+取得済みの場合は，課題開始時と提出前にリポジトリ内で最新版を取得する．
+
+```sh
+git pull
+```
+
+競合やエラーが出た場合は，自分のレポートを退避して教員・TAへ相談する．元の公開リポジトリへのpushやPull Requestは不要である．以降のコマンドは，`Makefile`があるリポジトリのルートで実行する．
+
+## 3．初回のツール導入
+
+この授業では，どのOSでもGUIで同じ場所を見つけられるように，**ホームフォルダー直下に `compsys-tools` を作り，その中へ展開済みのツールを置く**．教材を置いた `compsys-ex01` とは別のフォルダーである．GCCとQEMUの配布物はどちらも教材リポジトリの外に置く．
+
+`make check` を実行するにはGNU Makeが必要である．以下の手順でGNU Makeを準備し，GCCとQEMUを配置したら，教材のルートで実行する．GNU MakeがMakefileを読み，ホーム直下の標準配置からGCCとQEMUを自動検出するため，これらのツールのPATH設定や管理者権限は不要である．シェルの設定ファイルやWindowsの環境変数の設定画面を編集する手順はない．
+
+### OSとCPUに合うツールを取得する
+
+自分のOSとCPUに合う行を選び，GCCとQEMUのアーカイブを1個ずつダウンロードする．ファイルは各リリースの「Assets」にある．[GCC 15.2.0-1](https://github.com/xpack-dev-tools/riscv-none-elf-gcc-xpack/releases/tag/v15.2.0-1) ／ [QEMU 9.2.4-1](https://github.com/xpack-dev-tools/qemu-riscv-xpack/releases/tag/v9.2.4-1)
+
+| OS・CPU | GCCのアーカイブ名 | QEMUのアーカイブ名 |
+| --- | --- | --- |
+| Windows x64 | `xpack-riscv-none-elf-gcc-15.2.0-1-win32-x64.zip` | `xpack-qemu-riscv-9.2.4-1-win32-x64.zip` |
+| macOS Intel | `xpack-riscv-none-elf-gcc-15.2.0-1-darwin-x64.tar.gz` | `xpack-qemu-riscv-9.2.4-1-darwin-x64.tar.gz` |
+| macOS Apple Silicon | `xpack-riscv-none-elf-gcc-15.2.0-1-darwin-arm64.tar.gz` | `xpack-qemu-riscv-9.2.4-1-darwin-arm64.tar.gz` |
+| GNU/Linux x64 | `xpack-riscv-none-elf-gcc-15.2.0-1-linux-x64.tar.gz` | `xpack-qemu-riscv-9.2.4-1-linux-x64.tar.gz` |
+| GNU/Linux arm64 | `xpack-riscv-none-elf-gcc-15.2.0-1-linux-arm64.tar.gz` | `xpack-qemu-riscv-9.2.4-1-linux-arm64.tar.gz` |
+
+Windowsでは「設定」→「システム」→「バージョン情報」でx64ベースのPCであることを確認する．macOSでは「このMacについて」でIntelかApple Siliconかを確認する．GNU/Linuxでは `uname -m` が `x86_64` ならx64，`aarch64` ならarm64である．
+
+### Windows x64
+
+1. エクスプローラーを開く．アドレス欄へ `%USERPROFILE%` と入力してEnterを押し，自分のホームフォルダーを開く．
+2. ホームフォルダーに `compsys-tools` フォルダーを作る．すでにある場合はそのフォルダーを使う．
+3. ダウンロードしたRISC-VツールチェーンのZIPを右クリックし，「すべて展開」を選ぶ．展開先を開き，`bin` が入っている `xpack-riscv-none-elf-gcc-15.2.0-1` フォルダーを `compsys-tools` に移動する．
+4. エクスプローラーのアドレス欄に `%USERPROFILE%\compsys-tools\xpack-riscv-none-elf-gcc-15.2.0-1\bin` と入力する．この場所に `riscv-none-elf-gcc.exe`，`riscv-none-elf-objdump.exe`，`riscv-none-elf-gdb.exe` があることを確認する．拡張子を非表示にしていると，末尾の `.exe` は表示されない．
+5. QEMUのZIPも「すべて展開」し，`xpack-qemu-riscv-9.2.4-1` フォルダーを同じ `compsys-tools` に移動する．`%USERPROFILE%\compsys-tools\xpack-qemu-riscv-9.2.4-1\bin` を開き，`qemu-system-riscv32.exe` を確認する．
+
+GNU Makeには[xPack Windows Build Tools 4.4.1-3](https://github.com/xpack-dev-tools/windows-build-tools-xpack/releases/tag/v4.4.1-3)を使う．`xpack-windows-build-tools-4.4.1-3-win32-x64.zip` を「すべて展開」し，`xpack-windows-build-tools-4.4.1-3` フォルダーを，同じ `compsys-tools` の中へ移動する．RISC-Vツールチェーンとは隣り合う配置となる．次のファイルを確認する．
+
+```text
+%USERPROFILE%\compsys-tools\xpack-windows-build-tools-4.4.1-3\bin\make.exe
+```
+
+教材のルートでPowerShellを開き，次の行を1回実行する．このPowerShell内で `make` と入力すると，配置した `make.exe` を使える．ウィンドウを閉じるとこの設定は消えるため，次回は新しいPowerShellで同じ行を実行する．
+
+```powershell
+Set-Alias -Name make -Value "$env:USERPROFILE\compsys-tools\xpack-windows-build-tools-4.4.1-3\bin\make.exe"
+```
+
+### macOS Intel／Apple Silicon
+
+1. Finderを開き，「移動」→「ホーム」を選ぶ．ホームフォルダーに `compsys-tools` フォルダーを作る．すでにある場合はそのフォルダーを使う．
+2. 「ダウンロード」で取得した `.tar.gz` をダブルクリックして展開する．`bin` が入っている `xpack-riscv-none-elf-gcc-15.2.0-1` フォルダーを，作成した `compsys-tools` に移動する．
+3. Finderの「移動」→「フォルダへ移動」で `~/compsys-tools/xpack-riscv-none-elf-gcc-15.2.0-1/bin` を開き，`riscv-none-elf-gcc`，`riscv-none-elf-objdump`，`riscv-none-elf-gdb` があることを確認する．
+4. QEMUの `.tar.gz` もFinderでダブルクリックして展開する．`xpack-qemu-riscv-9.2.4-1` フォルダーを同じ `compsys-tools` に移し，`~/compsys-tools/xpack-qemu-riscv-9.2.4-1/bin/qemu-system-riscv32` を確認する．
+
+GNU MakeとGitには，Xcode Command Line Toolsに含まれるものを使う．
+
+### GNU/Linux x64／arm64
+
+1. ファイルマネージャーの「ホーム」を開き，`compsys-tools` フォルダーを作る．すでにある場合はそのフォルダーを使う．
+2. 「ダウンロード」で取得した `.tar.gz` をアーカイブマネージャーで展開する．`bin` が入っている `xpack-riscv-none-elf-gcc-15.2.0-1` フォルダーを，作成した `compsys-tools` に移動する．
+3. ホームから `compsys-tools/xpack-riscv-none-elf-gcc-15.2.0-1/bin` を開き，`riscv-none-elf-gcc`，`riscv-none-elf-objdump`，`riscv-none-elf-gdb` があることを確認する．
+4. QEMUの `.tar.gz` もファイルマネージャーから展開する．`xpack-qemu-riscv-9.2.4-1` フォルダーを同じ `compsys-tools` に移し，その中の `bin/qemu-system-riscv32` を確認する．
+
+GNU MakeとGitには，PCで利用できるものを使う．
+
+### 配置を確認する
+
+ホームから `compsys-tools` を開くと，GCCとQEMUのフォルダーが並ぶ．各フォルダーを1回開いたところに `bin` があれば正しい．
+
+```text
+compsys-tools/
+├── xpack-riscv-none-elf-gcc-15.2.0-1/
+│   └── bin/
+└── xpack-qemu-riscv-9.2.4-1/
+    └── bin/
+```
+
+GCCとQEMUの実行ファイルの場所は次のとおりである．
+
+| OS | GCC | QEMU |
+| --- | --- | --- |
+| Windows | `%USERPROFILE%\compsys-tools\xpack-riscv-none-elf-gcc-15.2.0-1\bin\riscv-none-elf-gcc.exe` | `%USERPROFILE%\compsys-tools\xpack-qemu-riscv-9.2.4-1\bin\qemu-system-riscv32.exe` |
+| macOS／GNU/Linux | `~/compsys-tools/xpack-riscv-none-elf-gcc-15.2.0-1/bin/riscv-none-elf-gcc` | `~/compsys-tools/xpack-qemu-riscv-9.2.4-1/bin/qemu-system-riscv32` |
+
+展開時に同名のフォルダーが二重になることがある．次の配置なら，**内側の** `xpack-riscv-none-elf-gcc-15.2.0-1` を一度ホームの空いている場所へ移し，外側が空であることを確かめてから取り除く．その後，内側だったフォルダーを `compsys-tools` に置く．
+
+```text
+compsys-tools/
+└── xpack-riscv-none-elf-gcc-15.2.0-1/
+    └── xpack-riscv-none-elf-gcc-15.2.0-1/
+        └── bin/
+```
+
+教材のルートで次を実行する．Windowsでは，先ほど `make` の別名を設定したPowerShellを使う．GitやGNU Makeが使えない場合は，西8計算機実習室の準備済み環境を利用するか，教員・TAへ相談する．
+
+```sh
+git --version
+make --version
+make check
+```
+
+`make check` の出力で，採用した探索方法，実行ファイルの絶対パス，GCC・objdump・GDB・QEMUの版，RV32I／ILP32での最小コンパイルの結果を確認する．QEMUはこのPC上で起動して動作を確かめる．版の表示は `xPack QEMU emulator version 9.2.4` である．GCCもQEMUも配布改訂番号 `-1` はバナーに出ないため，取得元・ファイル名・SHA-256で照合する．教材の実機検証はmacOS Apple Siliconで実施した．Windows x64，macOS Intel，GNU/Linux x64／arm64の手順は実機未検証である．
+
+### 別の場所に配置する場合
+
+標準配置では追加設定は不要である．Makefileは次の順にGCC配布物の `riscv-none-elf-gcc`，`riscv-none-elf-objdump`，`riscv-none-elf-gdb` と，QEMU配布物の `qemu-system-riscv32` を探し，検出した実行ファイルの絶対パスを使う．
+
+| 優先順 | 探す場所 |
+| --- | --- |
+| 1 | 環境変数 `COMPSYS_TOOLS` で指定した親フォルダー内の `xpack-riscv-none-elf-gcc-15.2.0-1/bin` と `xpack-qemu-riscv-9.2.4-1/bin` |
+| 2 | ホーム直下の `compsys-tools` 内にある同じ2つの `bin` |
+| 3 | PATHを順に調べ，各配布物に必要な実行ファイルがそろう最初のディレクトリ（採用後に版を確認） |
+
+別の場所に展開済みの指定版を使う場合は，**GCCとQEMUの両フォルダーを収めた親フォルダー**を `COMPSYS_TOOLS` に指定する．例えば `/opt/compsys-tools/xpack-riscv-none-elf-gcc-15.2.0-1` を使う場合，値は `/opt/compsys-tools` である．以下は現在のターミナルだけで有効な指定例である．実際に配置した親フォルダーのパスへ置き換える．
+
+```sh
+# macOS／GNU/Linux
+export COMPSYS_TOOLS="/opt/compsys-tools"
+```
+
+```powershell
+# Windows PowerShell
+$env:COMPSYS_TOOLS = "D:\compsys-tools"
+```
+
+設定後に `make check` を実行し，検出した場所を確認する．
+
+### アーカイブの確認とmacOSで実行が止められる場合
+
+以下の `取得したファイル名` は実際の名前に置き換える．表示されたSHA-256を，公式リリースの同名の `.sha` ファイルにある値と照合する．QEMUのSHA-256は公式のリリース記事にも掲載されている．[QEMU 9.2.4-1のChecksums](https://xpack-dev-tools.github.io/qemu-riscv-xpack/blog/2025/10/09/qemu-riscv-v9-2-4-1-released/#checksums)
+
+```powershell
+# Windows
+Get-FileHash "$HOME\Downloads\取得したファイル名" -Algorithm SHA256
+```
+
+```sh
+# macOS
+shasum -a 256 ~/Downloads/取得したファイル名
+# GNU/Linux
+sha256sum ~/Downloads/取得したファイル名
+```
+
+macOSで `Killed: 9` や開発元の確認に関するエラーが出た場合は，公式アーカイブであることとSHA-256の一致を確認する．一致した場合のみ，エラーが出た配布物のフォルダーに対応する1行を実行し，再度 `make check` を行う．
+
+```sh
+xattr -dr com.apple.quarantine "$HOME/compsys-tools/xpack-riscv-none-elf-gcc-15.2.0-1"
+xattr -dr com.apple.quarantine "$HOME/compsys-tools/xpack-qemu-riscv-9.2.4-1"
+```
+
+### 授業後にツールを削除する
+
+教材を削除しても，別の場所にあるGCCとQEMUはホームの `compsys-tools` に残る．不要になったら，エクスプローラー，Finderまたはファイルマネージャーでホームを開く．この授業のツールだけを入れている場合は `compsys-tools` をごみ箱に移す．他の用途でも使っている場合は，不要になったツールのサブフォルダーだけをごみ箱に移す．システム用アンインストーラーは不要である．
+
+## 4．生成と観察
+
+最初に環境を確認する．失敗した場合は，エラーに示されたツールの配置・版・実行可否を確認する．
+
+```sh
+make check
+```
+
+授業の例題を生成する．
+
+```sh
+make example
+```
+
+レポート課題を生成する．
+
+```sh
+make task
+```
+
+| 用途 | Cソースと関数 | 生成物 |
+| --- | --- | --- |
+| 例題（採点対象外） | `src/example.c`：`calc`，`pair_sum` | `build/example.s`，`build/example.o`，`build/example.dump` |
+| 課題（採点対象） | `src/task.c`：`scalar_task`，`array_task` | `build/task.s`，`build/task.o`，`build/task.dump` |
+
+生成順序は`.c → .s → .o → .dump`である．`.o`はバイナリなので，テキストエディタでの観察には`.s`と`.dump`を使う．`make example` と `make task` の通常の生成はここまでである．実行用ELFをリンクするのは，次の例題トレースを行うときだけである．
+
+コンパイル条件はMakefileに固定する．ISAは`-march=rv32i`，ABIは`-mabi=ilp32`，最適化は`-O1`である．スタック操作などを増やさず，資料の短い関数を観察できる条件として`-O1`を使用する．授業では`src/task.c`とコンパイル条件を変更しない．
+
+命令順や使用レジスタは，必ず自分が生成したファイルで確認する．資料の生成例をそのまま転記しない．RV32Iでは1命令は32ビット＝4バイトである．`.dump`の左端はオブジェクト内の`.text`における位置であり，PC上で実行中のメモリアドレスではない．
+
+例題では次を確認する．
+
+- `calc`：Cの引数，`+`と`&`，途中結果，戻り値がどのレジスタ・命令に対応するか．指定入力は`a=5`，`b=7`，`c=10`とする．
+- `pair_sum`：配列先頭アドレス，`a[0]`と`a[1]`の読出し，バイト単位のオフセット，ロード後の加算を確認する．
+
+### 例題 `calc` の命令を1つずつ実行する
+
+```sh
+make trace-example
+```
+
+Makefileがトレース用の実行ファイル `build/example-trace.elf` を作り，QEMU上で例題 `calc` を実行する．このELFの開始番地は `0x80000000` である．GDBがQEMUと標準入出力経由で通信し，命令を1つ進めるたびに，その時点のレジスタ `$a0`，`$a1`，`$a2` を読み出して表示する．コマンドを実行した後のGDB操作は自動で進む．
+
+次の表は，入力を `a=5`，`b=7`，`c=10` として観測した例である．端末に表示される命令とレジスタ値を，自分の `build/example.s` の `calc` と照らし合わせる．
+
+| 観察する時点 | 次に実行する命令 | `a0` | `a1` | `a2` |
+| --- | --- | ---: | ---: | ---: |
+| 関数に入った直後 | `add` | 5 | 7 | 10 |
+| `add` を実行した後 | `and` | 12 | 7 | 10 |
+| `and` を実行した後 | `ret` | 8 | 7 | 10 |
+
+関数に入るとき，ABI上の `a0`，`a1`，`a2` は順に第1～第3引数を受け取る．`a0` は加算の途中結果を保持し，最後に戻り値を渡す．この例では `ret` を実行する直前の `a0` が8である．トレースはそこで終了する．
+
+レポート課題では `report/README.md` の記入ガイドを参照し，自分の `build/task.s` と `build/task.dump` を読み，命令・レジスタと値の変化を手で追う．例題のトレース出力やそのスクリーンショットは提出不要である．`ret` の詳しい動作は第2回で扱う．
+
+補助ターゲットは次のとおりである．
+
+| コマンド | 処理 |
+| --- | --- |
+| `make help` | ターゲットの案内 |
+| `make all` | 例題と課題を両方生成 |
+| `make clean` | ビルド生成物を削除し，`build/.gitkeep`を残す |
+
+## 5．レポートと提出
+
+[レポートの記入ガイド（暫定版）](report/README.md)に，観察する項目と記録用の表を示す．学生用レポート雛形の最終版と正式な配点は未提供である．
+
+- 課題1：`make check`と`make task`，ツール情報，正常終了が一つの画面で確認できるスクリーンショットを**1枚だけ**掲載する．3生成物の確認と役割の表を埋める．
+- 課題2：`scalar_task`について，指定入力`x=13`，`y=5`，`z=3`で命令・レジスタ・機械語・値を対応付ける．
+- 課題3：`array_task`について，配列先頭`0x00001000`，要素`{5, 11, 20}`，`sizeof(int)=4`の条件で，アドレス・オフセット・命令・値を対応付ける．
+
+各短答は2文以内とする．Cソース，アセンブリ，dumpの全文は貼り付けない．ファイルサイズ，長い考察や感想は不要である．評価では，実際の生成物と記述の一致，命令・レジスタ・値の対応，バイト単位のアドレス計算，ロード後にレジスタ上で演算する流れ，指定形式の遵守を確認する．文章量，装飾，色使い，デザインは評価しない．
+
+授業資料で案内された提出先は**Science Tokyo LMS**，提出物は次の2ファイルである．具体的な提出欄は授業の案内で確認する．`学生番号`は自分の学生番号に置き換える．
+
+- `学生番号_ex01_code.zip`
+- `学生番号_ex01_report.pdf`
+
+資料に記載された締切は**2026年12月18日（金）23:59（日本時間）**である．変更がある場合はScience Tokyo LMSの案内に従う．期限後も受け付けるが減点対象となる．
+
+### コードZIPの作成
+
+リポジトリの外に`学生番号_ex01_code`フォルダーを作り，次をコピーしてOSの圧縮機能でZIPにする．`make example`と`make task`を済ませ，生成物を含める．
+
+```text
+学生番号_ex01_code/
+├── README.md
+├── AGENTS.md
+├── Makefile
+├── src/
+│   ├── example.c
+│   └── task.c
+├── tools/
+│   ├── trace_start.S
+│   ├── trace.ld
+│   └── trace-example.gdb
+├── build/
+│   ├── example.s
+│   ├── example.o
+│   ├── example.dump
+│   ├── task.s
+│   ├── task.o
+│   └── task.dump
+└── report/
+    └── README.md
+```
+
+`tools/` の3ファイルは例題トレースを再現する教材としてZIPに含める．トレース専用の `build/example-trace.elf` などの生成物，GCC・QEMUの配布物，ダウンロードしたアーカイブ，`.git/` は提出不要である．PDFはZIPとは別ファイルとして提出する．ZIPを開いて内容を確認し，PDFも開いて文字・表・画像の欠けがないことを確認する．
+
+## 6．困ったとき
+
+- `make`が見つからない：GNU Makeの準備を確認する．WindowsではBuild Toolsの配置を確認し，`make` の別名を設定した同じPowerShellで実行する．
+- ツールが見つからない：ホームの `compsys-tools` を開き，GCCとQEMUのフォルダーがそれぞれ二重でないか，その直下に `bin` があるか，OS・CPUに合う配布物かを確認する．
+- 版が違う：指定リリースを使用し，`make check` に表示された探索方法と絶対パスを確認する．`COMPSYS_TOOLS` を設定した場合は，値がGCCとQEMUを収めた親フォルダーを指しているか確認する．
+- 命令が資料と違う：`make check`で設定を確認し，`make clean`の後に再生成する．それでも異なる場合は，実際の生成物とエラーを教員・TAへ示す．
+- GDBやQEMUのエラーでトレースが中断した場合は，使用したOS・CPU，`make check` のツール情報，`make trace-example` のエラーメッセージと最後に表示された命令・レジスタ値を教員・TAへ知らせる．
+
+質問・連絡には授業のSlackチャンネル`#dp-compsys-mcs-t233-2026`を使用する．SlackとScience Tokyo LMSを定期的に確認する．
+
+## 教材の構成と管理
+
+`AGENTS.md`は教材整備時の方針，`Makefile`は生成手順，`src/`は配布コード，`report/`には暫定のレポート記入ガイドがある．`build/` の生成物はGit管理対象外とし，`build/.gitkeep` を残す．`tools/` にはトレース用の起動コード `trace_start.S`，配置を決めるリンカスクリプト `trace.ld`，GDBの操作を記述した `trace-example.gdb` がある．GCC・QEMUの展開先はホーム直下の `compsys-tools` である．アーカイブと展開物は教材リポジトリに含めない．
+
+本教材は提供された`Compsys2026_ex01.pptx`に基づく．資料に具体値がない最適化条件は`-O1`，短答の上限は各2文，コードZIPの収録範囲は上記のとおり教材側で定めた．配点は未指定のため追加していない．
+
+教材の配布先は [compsys-titech/compsys-ex01](https://github.com/compsys-titech/compsys-ex01) である．
