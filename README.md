@@ -299,7 +299,7 @@ Makefileがトレース用の実行ファイル `build/example-trace.elf` を作
 
 ## 5．レポート作成・提出・評価
 
-[標準のWord雛形](report/ex01-report-template.docx)をリポジトリ外へコピーし，`学生番号_ex01_report.docx` に名前を変更する．`学生番号` は自分の学生番号に置き換える．[レポートの記入ガイド](report/README.md)に従ってコピーに記入し，提出用の `学生番号_ex01_report.pdf` を出力する．Wordファイル自体は提出しない．
+[標準のWord雛形](report/ex01-report-template.docx)をリポジトリ外へコピーし，`学籍番号_ex01_report.docx` に名前を変更する．`学籍番号` は自分の学籍番号に置き換える．[レポートの記入ガイド](report/README.md)に従ってコピーに記入し，提出用の `学籍番号_ex01_report.pdf` を出力する．Wordファイル自体は提出しない．
 
 LaTeX等を使い慣れている場合は，Word雛形と同じ見出し・設問番号，表の行・列，回答順序を保ち，PDFで提出してもよい．文書作成環境固有の問題は授業では原則サポートしない．
 
@@ -319,17 +319,17 @@ LaTeX等を使い慣れている場合は，Word雛形と同じ見出し・設�
 
 授業資料で案内された提出先は**Science Tokyo LMS**，提出物は次の2ファイルである．具体的な提出欄は授業の案内で確認する．
 
-- `学生番号_ex01_code.zip`
-- `学生番号_ex01_report.pdf`
+- `学籍番号_ex01_code.zip`
+- `学籍番号_ex01_report.pdf`
 
 資料に記載された締切は**2026年12月18日（金）23:59（日本時間）**である．変更がある場合はScience Tokyo LMSの案内に従う．期限後も受け付けるが減点対象となる．
 
 ### コードZIPの作成
 
-リポジトリの外に`学生番号_ex01_code`フォルダーを作り，次をコピーしてOSの圧縮機能でZIPにする．`make example`と`make task`を済ませ，生成物を含める．
+リポジトリの外に`学籍番号_ex01_code`フォルダーを作り，次をコピーしてOSの圧縮機能でZIPにする．`make example`と`make task`を済ませ，生成物を含める．
 
 ```text
-学生番号_ex01_code/
+学籍番号_ex01_code/
 ├── README.md
 ├── AGENTS.md
 ├── Makefile
