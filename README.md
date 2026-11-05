@@ -12,6 +12,19 @@
 
 ツールはユーザー領域へ展開する．管理者権限，Docker，仮想マシンへのOS導入，Python，Node.jsは必要としない．GCCで生成したRISC-Vアセンブリと機械語を読み，例題 `calc` はエミュレータのQEMU上で実行し，デバッガのGDBでレジスタ値を観察する．RARSやJavaはこの回では使用しない．
 
+### 動作確認状況
+
+| 環境 | 状況 |
+| --- | --- |
+| macOS 27.2／Apple Silicon | 確認済み |
+| Codex Cloud／Debian GNU/Linux 13（trixie，13.6）／x86_64 | 確認済み |
+| Windows x64 | 未確認 |
+| macOS Intel | 未確認 |
+| GNU/Linuxのその他の環境 | 未確認 |
+| 西8計算機実習室GNU/Linux | 未確認 |
+
+Codex Cloudでの検証日は2026年11月5日である．カーネル6.18.57，glibc 2.41，GNU Make 4.4.1，Git 2.52.0，`/bin/sh`（dash）の環境で，指定版のGCC・QEMUをホーム直下へ配置し，恒久的なPATH設定なしで各makeターゲットと例題トレースを確認した．Word雛形は構造を照合し，既存のLibreOfficeDevで全4ページをレンダリングして表示を確認した．この結果は上記のCodex Cloud環境に限り，西8計算機実習室では別途確認が必要である．
+
 ## 2．教材の取得・更新
 
 初めて取得するときは，Gitが使える端末で書込み可能なフォルダーを開き，次を実行する．
