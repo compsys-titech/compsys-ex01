@@ -173,10 +173,12 @@ else
 	$(info QEMU: $(RISCV_QEMU))
 ifeq ($(OS),Windows_NT)
 	@("$(RISCV_QEMU)" --version) | findstr /R /C:"^xPack QEMU emulator version 9\.2\.4$$" || (echo ERROR: xPack QEMU 9.2.4 is required. See README.md. & exit /b 1)
+# virtのSiFive test finisher（0x100000）へPASS（0x5555）を書き込み，標準入力を使わず終了する．
+	@"$(RISCV_QEMU)" $(QEMU_MACHINE) -monitor none -device loader,addr=0x100000,data=0x5555,data-len=4
 else
 	@"$(RISCV_QEMU)" --version | grep -E '^xPack QEMU emulator version 9\.2\.4$$' || { echo 'ERROR: xPack QEMU 9.2.4 is required. See README.md.'; exit 1; }
-endif
 	@echo quit | "$(RISCV_QEMU)" $(QEMU_MACHINE) -monitor stdio > "$(NULL_DEVICE)" || (echo Paused QEMU virt startup: FAILED. && $(FAIL))
+endif
 	@echo Paused QEMU virt startup: OK.
 endif
 
