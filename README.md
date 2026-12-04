@@ -28,8 +28,11 @@ GitとGNU Makeを準備し，GCCとQEMUの配布ファイルをホームフォ�
 | --- | --- |
 | macOS 27.2／Apple Silicon | 指定ツールによる生成・命令トレース |
 | Debian GNU/Linux 13.6／x86_64 | 指定ツールによる生成・命令トレース |
+| Windows 11 x64／Windows PowerShell 5.1.26100.9818 | 新規cloneで `make check` と `make trace-example`（3回）がすべて終了値0．実測版は [a86e092e4a66c78e374f740409a1d2a15480bdcd](https://github.com/compsys-titech/compsys-ex01/commit/a86e092e4a66c78e374f740409a1d2a15480bdcd)． |
 
-西8計算機実習室のUbuntu 24.04.5 LTS／x86_64では，`6f86f3d` の動作確認が報告されている．Windows用のQEMU起動確認を修正した `0181223` は，Windows 11 x64のPowerShell 7での実機再確認待ちである．Windows PowerShell 5.1の確認結果も未受領である．過去にWindowsで表示された文字コード変換警告は，メッセージの全文が未受領である．
+Windowsの実機では，`make check` に `Paused QEMU virt startup: OK.` が表示された．トレースは3回とも `add → and → ret` の順で，`a0` は `5 → 12 → 8` と変化し，`a1 = 7`，`a2 = 10` のままだった．実行前と各回終了後を比較し，新たなQEMUプロセスの残存はなかった．
+
+西8計算機実習室のUbuntu 24.04.5 LTS／x86_64でも動作確認の報告がある．[実測したコミット（6f86f3d）](https://github.com/compsys-titech/compsys-ex01/commit/6f86f3d6606a2cfbf4e26d0b5f23cf79e10c66f3)
 
 ## 2．教材の取得とリポジトリ構成
 
@@ -369,6 +372,17 @@ ZIPの `report/` には記入ガイドの `README.md` を入れる．Word雛形�
 - GDBやQEMUのエラーでトレースが中断した場合は，使用したOS・CPU，`make check` のツール情報，`make trace-example` のエラーメッセージと最後に表示された命令・レジスタ値を教員・TAへ知らせる．
 
 質問・連絡には授業のSlackチャンネル`#dp-compsys-mcs-t233-2026`を使用する．SlackとScience Tokyo LMSを定期的に確認する．
+
+### Windowsでの文字コード変換警告
+
+Windowsで `make trace-example` を実行すると，GDBが文字コード変換の警告を表示することがある．
+
+```text
+warning: could not convert 'main' from the host encoding (CP1252) to UTF-32.
+This normally should not happen, please file a bug report.
+```
+
+今回の実機確認では，この警告は命令列・レジスタ値の表示，終了値，QEMUの終了に影響しなかった．この警告だけが表示され，`add → and → ret`，`a0 = 5 → 12 → 8`，`a1 = 7`，`a2 = 10`，終了値0，新たなQEMUプロセスの残存なしを確認できれば，作業を続けてよい．PowerShellでは，実行直後の `$LASTEXITCODE` で終了値を確認できる．ほかのエラー，非0の終了値，命令や値の不一致，QEMUの残存があれば，出力を添えて教員・TAへ連絡する．
 
 ## 7．教材の出典
 
